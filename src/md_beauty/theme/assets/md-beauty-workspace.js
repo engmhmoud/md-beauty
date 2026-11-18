@@ -565,6 +565,21 @@
     }).then(function () { opened(ws, null); });
   }
 
+  // "#open=<data>": files carried in the link itself, for browsers whose "Open with" starts the app without them
+  // (Edge on Linux). data is base64url of deflate-raw JSON [{name, text}]; the hash never reaches the server.
+  function openLinkedFiles() {
+    var m = /^#open=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m || !("DecompressionStream" in window)) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    Promise.resolve().then(function () {
+      var bytes = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); });
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).json();
+    }).then(function (list) {
+      var files = list.map(function (f) { return new File([f.text], f.name, { type: "text/markdown" }); });
+      if (files.length) return openPlainFiles(files);
+    }).catch(showError);
+  }
+
   function pickFiles() {
     if (!leaveDrafts()) return;
     if (canPickFiles) {
@@ -1205,6 +1220,7 @@
         if (handles.length) openFileHandles(handles).catch(showError);
       });
     }
+    openLinkedFiles();
     registerWorker(root.dataset.base || ".");
     $("mb-ws-edit").addEventListener("click", startEdit);
     $("mb-ws-save").addEventListener("click", function () { save(); });
