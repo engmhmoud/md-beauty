@@ -94,6 +94,8 @@ The sidebar shows the folder's files and subfolders, with a filter box. Links be
 
 **Install as an app (Chrome / Edge).** Click **Install as an app** on the workspace, or the install icon in the address bar. md-beauty then opens in its own window, works offline, and appears in your computer's **Open with** menu for `.md` and `.markdown` files.
 
+**Edge on Linux.** Edge there starts the app without the file you picked in **Open with**. Install the app in Edge's default profile, then, from a copy of this repository, run `./linux/install.sh` (it needs Python 3 and `xdg-utils`). It makes double-clicking a `.md` file open it in the app. Big files (a link over 28 KB, after compression) open in their own window instead, shown by the [browser extension](#browser-extension-chrome--edge) with **Allow access to file URLs** on; without it you see plain text. Files opened in the app this way are copies: **Save as…** asks where to put your edits, and the original doesn't change unless you pick it.
+
 **Text pages.** Paste or type into the box on the home page, or press `Ctrl+V` anywhere outside a text field, and the text becomes a page in a **My text** section of the sidebar. These pages:
 
 - are kept in this browser as you type, so a reload doesn't lose them (they go if you clear the site's data, and browsers limit this storage to a few MB, so use **Save as…** for anything you want to keep long term);

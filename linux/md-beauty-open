@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Open .md files in the installed md-beauty app (Edge, Linux).
+
+Edge's own "Open with" starts the app without the files, so this hands them over in the link:
+https://…/md-beauty/#open=<base64url of deflate-raw JSON [{name, text}]>, which the workspace reads.
+Files too big for the link open in a plain Edge window instead (md-beauty extension).
+"""
+import base64
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import urllib.parse
+import zlib
+
+EDGE = "/opt/microsoft/msedge/microsoft-edge"
+APP_ID = "hjhmmajaobjapfflihakldkbhaebmeji"
+APP_URL = os.environ.get("MD_BEAUTY_APP_URL", "https://engmhmoud.github.io/md-beauty/")
+# A running Edge reads at most 32 KiB from a new launch (all arguments plus the working folder). Past that it
+# cuts the link, so the file doesn't open, or the new process takes it for hung and kills it, with every window.
+MAX_ARG = 28_000
+
+
+def path_of(arg):
+    if arg.startswith("file://"):
+        return pathlib.Path(urllib.parse.unquote(urllib.parse.urlparse(arg).path))
+    return pathlib.Path(os.path.abspath(arg))
+
+
+def app_link(paths):
+    files = [{"name": p.name, "text": p.read_text(encoding="utf-8", errors="replace")} for p in paths]
+    zipper = zlib.compressobj(9, zlib.DEFLATED, -15)  # raw deflate, as DecompressionStream("deflate-raw") wants
+    packed = zipper.compress(json.dumps(files).encode()) + zipper.flush()
+    return APP_URL + "#open=" + base64.urlsafe_b64encode(packed).decode().rstrip("=")
+
+
+def launch(*args):
+    subprocess.Popen([EDGE, "--profile-directory=Default", *args],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def main(args):
+    paths = [path_of(a) for a in args]
+    if not paths:
+        launch(f"--app-id={APP_ID}")
+        return
+    link = app_link(paths)
+    if len(link) < MAX_ARG:
+        launch(f"--app-id={APP_ID}", f"--app-launch-url-for-shortcuts-menu-item={link}")
+    else:
+        for p in paths:
+            launch(f"--app={p.as_uri()}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
